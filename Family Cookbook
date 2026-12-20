@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Cookbook</title>
+<style>
+  :root{--bg:#fff8f0;--card:#ffffff;--ink:#3b2a20;--muted:#8a7466;--accent:#c2512f;--accent2:#e8873a;--line:#f0ddcb;--radius:18px}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);font-size:19px;line-height:1.5}
+  body.theme-farmhouse{--bg:#f4f1e6;--accent:#5b7553;--accent2:#93a86b;--line:#dde3cf;--ink:#33402e}
+  body.theme-modern{--bg:#f2f4f7;--accent:#2456a6;--accent2:#4a90d9;--line:#d7e0ec;--ink:#1d2b3a;font-family:-apple-system,'Segoe UI',Roboto,sans-serif}
+  body.theme-holiday{--bg:#fdf3f3;--accent:#a61e2e;--accent2:#2e7d4f;--line:#f2d7d7;--ink:#402226}
+  body.theme-sunny{--bg:#fffbe8;--accent:#d98a00;--accent2:#e8b13a;--line:#f5e6bb;--ink:#4a3a10}
+  body.theme-classic{--bg:#faf7f2;--accent:#6b4f2a;--accent2:#a67c52;--line:#e8ddcb;--ink:#33291d}
+  .wrap{max-width:860px;margin:0 auto;padding:16px 16px 90px}
+  h1{font-size:2.1rem;margin:.2em 0} h2{font-size:1.5rem} h3{font-size:1.2rem}
+  .btn{display:inline-block;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:16px 26px;font-size:1.1rem;font-family:inherit;cursor:pointer;margin:6px 6px 6px 0;min-height:56px}
+  .btn.secondary{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+  .btn.small{padding:10px 18px;font-size:1rem;min-height:48px}
+  .btn:disabled{opacity:.55}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:16px 0;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  label{display:block;font-weight:bold;margin:16px 0 6px}
+  input,textarea,select{width:100%;font-size:1.1rem;font-family:inherit;padding:14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  textarea{min-height:110px}
+  .muted{color:var(--muted)} .error{background:#fdecec;border:1px solid #f3b8b8;color:#8c1d1d;border-radius:12px;padding:14px;margin:12px 0}
+  .ok{background:#e9f6ec;border:1px solid #b7dfc0;color:#205c31;border-radius:12px;padding:14px;margin:12px 0}
+  .cover{text-align:center;border-radius:24px;padding:38px 22px;color:#fff;background:linear-gradient(150deg,var(--accent),var(--accent2));margin:16px 0}
+  .cover img{width:100%;max-height:380px;object-fit:cover;border-radius:16px;margin-bottom:18px}
+  .cover h1{font-size:2.6rem;margin:.1em 0}.cover p{font-size:1.25rem;margin:.3em 0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .chip{border:2px solid var(--accent);color:var(--accent);background:#fff;border-radius:999px;padding:10px 18px;font-size:1.05rem;cursor:pointer;font-family:inherit;min-height:48px}
+  .chip.on{background:var(--accent);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .recipe-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;text-align:left;padding:0;font-family:inherit;color:var(--ink);width:100%}
+  .recipe-card img{width:100%;height:170px;object-fit:cover;display:block}
+  .recipe-card .body{padding:16px}.recipe-card h3{margin:.1em 0}
+  .detail img.hero{width:100%;max-height:420px;object-fit:cover;border-radius:16px}
+  .detail.layout-photo-first img.hero{max-height:520px}
+  .detail.layout-story .story{font-style:italic;font-size:1.2rem;background:var(--bg);border-radius:12px;padding:16px}
+  ul.ing li{margin:6px 0} ol.steps li{margin:10px 0}
+  .theme-pick{display:flex;flex-wrap:wrap;gap:10px}
+  .swatch{border:3px solid transparent;border-radius:14px;padding:14px 18px;cursor:pointer;font-family:inherit;font-size:1.05rem;color:#fff;min-height:56px}
+  .swatch.on{border-color:#222;outline:2px solid #fff}
+  .photo-preview{width:100%;max-height:300px;object-fit:cover;border-radius:14px;margin-top:10px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .hidden{display:none!important}
+  @media print{ .no-print{display:none!important} body{background:#fff;font-size:16px} .wrap{max-width:100%} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="muted">Loading your cookbook…</p></div>
+<script>
+'use strict';
+var CATEGORIES = ['Appetizers','Soups & Salads','Mains','Sides','Breads','Desserts','Drinks','Family Favorites'];
+var THEMES = [
+  {id:'warm-kitchen', name:'Warm Kitchen', css:'linear-gradient(150deg,#c2512f,#e8873a)'},
+  {id:'farmhouse', name:'Farmhouse', css:'linear-gradient(150deg,#5b7553,#93a86b)'},
+  {id:'modern', name:'Modern', css:'linear-gradient(150deg,#2456a6,#4a90d9)'},
+  {id:'holiday', name:'Holiday', css:'linear-gradient(150deg,#a61e2e,#2e7d4f)'},
+  {id:'sunny', name:'Sunny', css:'linear-gradient(150deg,#d98a00,#e8b13a)'},
+  {id:'classic', name:'Classic', css:'linear-gradient(150deg,#6b4f2a,#a67c52)'}
+];
+var LAYOUTS = [
+  {id:'classic', name:'Classic — photo, ingredients, steps'},
+  {id:'photo-first', name:'Big Photo — photo front and center'},
+  {id:'story', name:'Story First — the memory up top'}
+];
+var params = new URLSearchParams(location.search);
+var GAS = params.get('gas') || localStorage.getItem('cookbook-gas') || '';
+if (params.get('gas')) localStorage.setItem('cookbook-gas', GAS);
+var bookCode = (params.get('book') || localStorage.getItem('cookbook-book') || '').toUpperCase();
+var state = { book:null, recipes:[], category:'All', search:'', pin: sessionStorage.getItem('cookbook-pin') || '' };
+var app = document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function api(payload){
+  if(!GAS) return Promise.reject(new Error('This page is not connected yet. Open it with the full link you were sent (it ends with ?gas=...).'));
+  return fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();})
+    .then(function(j){ if(!j.ok) throw new Error(j.error||'Something went wrong.'); return j; });
+}
+function applyTheme(t){ document.body.className = 'theme-' + (t||'warm-kitchen'); }
+function shareLink(){ return location.origin + location.pathname + '?gas=' + encodeURIComponent(GAS) + '&book=' + encodeURIComponent(bookCode); }
+function compressPhoto(file){
+  return new Promise(function(resolve,reject){
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){
+      var max = 1400, scale = Math.min(1, max/Math.max(img.width,img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg',0.82));
+    };
+    img.onerror = function(){ reject(new Error('Could not read that photo.')); };
+    img.src = url;
+  });
+}
+function pickPhoto(inputEl, previewEl, statusEl){
+  return new Promise(function(resolve){
+    if(!inputEl.files || !inputEl.files[0]) return resolve('');
+    statusEl.textContent = 'Shrinking photo for upload…';
+    compressPhoto(inputEl.files[0]).then(function(dataUrl){
+      previewEl.src = dataUrl; previewEl.classList.remove('hidden');
+      statusEl.textContent = 'Uploading photo…';
+      return api({action:'uploadPhoto', bookCode:bookCode, dataUrl:dataUrl});
+    }).then(function(j){ statusEl.textContent='Photo saved ✓'; resolve(j.photoId); })
+      .catch(function(e){ statusEl.textContent=''; alert(e.message); resolve(''); });
+  });
+}
+function screenConnect(){
+  app.innerHTML = '<div class="card"><h1>🍳 Family Cookbook</h1>' +
+    '<p>This page needs its connection link. Open the full link you were sent — it ends with <b>?gas=…</b></p>' +
+    '<label for="gas">Or paste the connection (deployment) link here</label>' +
+    '<input id="gas" placeholder="https://script.google.com/macros/s/…/exec">' +
+    '<p><button class="btn" id="go">Connect</button></p></div>';
+  document.getElementById('go').onclick = function(){
+    GAS = document.getElementById('gas').value.trim();
+    localStorage.setItem('cookbook-gas', GAS); boot();
+  };
+}
+function screenStart(msg){
+  applyTheme('warm-kitchen');
+  app.innerHTML =
+   (msg?'<div class="error">'+esc(msg)+'</div>':'') +
+   '<div class="cover"><h1>🍳 Family Cookbook</h1><p>Recipes, photos, and the stories behind them — made together.</p></div>' +
+   '<div class="card"><h2>Start your own cookbook</h2>' +
+   '<p>Pick a template, design your cover, then send the invite link so family can add their recipes.</p>' +
+   '<label for="t">Cookbook title</label><input id="t" placeholder="The Girshovich Family Cookbook">' +
+   '<label for="s">Subtitle / dedication</label><input id="s" placeholder="For Mom — with love, Christmas 2026">' +
+   '<label>Cover template</label><div class="theme-pick" id="themes"></div>' +
+   '<label for="pin">Owner PIN (protects your cover &amp; deletes — at least 4 characters)</label>' +
+   '<input id="pin" type="password" autocomplete="new-password">' +
+   '<p><button class="btn" id="create">Create my cookbook</button></p></div>' +
+   '<div class="card"><h2>Open a cookbook</h2>' +
+   '<label for="code">Book code from your invite link</label><input id="code" placeholder="e.g. K7P2QX" style="text-transform:uppercase">' +
+   '<p><button class="btn secondary" id="open">Open cookbook</button></p></div>';
+  var theme='warm-kitchen', box=document.getElementById('themes');
+  THEMES.forEach(function(th){
+    var b=document.createElement('button'); b.className='swatch'+(th.id===theme?' on':'');
+    b.style.background=th.css; b.textContent=th.name;
+    b.onclick=function(){ theme=th.id; applyTheme(theme);
+      box.querySelectorAll('.swatch').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); };
+    box.appendChild(b);
+  });
+  document.getElementById('create').onclick=function(){
+    var btn=this; btn.disabled=true; btn.textContent='Creating…';
+    api({action:'createBook', title:document.getElementById('t').value,
+         subtitle:document.getElementById('s').value, theme:theme,
+         pin:document.getElementById('pin').value})
+    .then(function(j){
+      bookCode=j.bookCode; localStorage.setItem('cookbook-book',bookCode);
+      state.pin=document.getElementById('pin').value;
+      sessionStorage.setItem('cookbook-pin',state.pin);
+      history.replaceState(null,'',shareLink());
+      loadBook('Your cookbook is ready! Your book code is '+bookCode+'. Use “Invite family” below to share it.');
+    }).catch(function(e){ btn.disabled=false; btn.textContent='Create my cookbook'; alert(e.message); });
+  };
+  document.getElementById('open').onclick=function(){
+    bookCode=document.getElementById('code').value.trim().toUpperCase();
+    localStorage.setItem('cookbook-book',bookCode); loadBook();
+  };
+}
+function loadBook(notice){
+  app.innerHTML='<p class="muted">Opening cookbook…</p>';
+  api({action:'getBook', bookCode:bookCode}).then(function(j){
+    state.book=j.book; state.recipes=j.recipes; applyTheme(j.book.theme);
+    screenBook(notice);
+  }).catch(function(e){ screenStart(e.message); });
+}
+function screenBook(notice){
+  var b=state.book;
+  var cats=['All'].concat(CATEGORIES);
+  var list=state.recipes.filter(function(r){
+    return (state.category==='All'||r.category===state.category) &&
+      (!state.search || (r.title+' '+r.contributor+' '+r.ingredients).toLowerCase().indexOf(state.search.toLowerCase())>-1);
+  });
+  app.innerHTML =
+   (notice?'<div class="ok">'+esc(notice)+'</div>':'') +
+   '<div class="cover">' + (b.coverPhotoUrl?'<img src="'+esc(b.coverPhotoUrl)+'" alt="Cookbook cover photo">':'') +
+   '<h1>'+esc(b.title)+'</h1>' + (b.subtitle?'<p>'+esc(b.subtitle)+'</p>':'') +
+   '<p>'+state.recipes.length+' recipe'+(state.recipes.length===1?'':'s')+' · Book code <b>'+esc(b.bookCode)+'</b></p></div>' +
+   '<div class="no-print"><button class="btn" id="add">➕ Add a recipe</button>' +
+   '<button class="btn secondary" id="invite">💌 Invite family</button>' +
+   '<button class="btn secondary" id="design">🎨 Design cover</button>' +
+   '<button class="btn secondary" id="mine">📖 Start my own cookbook</button></div>' +
+   '<div id="panel"></div>' +
+   '<label for="search" class="no-print">Search recipes</label>' +
+   '<input id="search" class="no-print" placeholder="Try: chicken, Grandma, chocolate…" value="'+esc(state.search)+'">' +
+   '<div class="chips no-print" id="cats"></div>' +
+   (list.length? '<div class="grid" id="grid"></div>'
+     : '<div class="card"><h2>No recipes here yet</h2><p>Tap <b>Add a recipe</b> and be the first — a photo from your phone makes it shine.</p></div>');
+  var catBox=document.getElementById('cats');
+  cats.forEach(function(c){
+    var btn=document.createElement('button'); btn.className='chip'+(state.category===c?' on':''); btn.textContent=c;
+    btn.onclick=function(){ state.category=c; screenBook(); }; catBox.appendChild(btn);
+  });
+  var grid=document.getElementById('grid');
+  if(grid) list.forEach(function(r){
+    var card=document.createElement('button'); card.className='recipe-card';
+    card.innerHTML=(r.photoUrl?'<img src="'+esc(r.photoUrl)+'" alt="">':'')+
+      '<div class="body"><h3>'+esc(r.title)+'</h3><div class="muted">'+esc(r.category)+
+      ' · by '+esc(r.contributor)+(r.time?' · '+esc(r.time):'')+'</div></div>';
+    card.onclick=function(){ screenRecipe(r); };
+    grid.appendChild(card);
+  });
+  document.getElementById('search').oninput=function(){ state.search=this.value;
+    clearTimeout(this._t); var v=this.value; this._t=setTimeout(function(){
+      screenBook(); var s=document.getElementById('search'); s.focus(); s.setSelectionRange(v.length,v.length);
+    },350); };
+  document.getElementById('add').onclick=function(){ screenRecipeForm(null); };
+  document.getElementById('invite').onclick=panelInvite;
+  document.getElementById('design').onclick=panelDesign;
+  document.getElementById('mine').onclick=function(){ screenStart(); };
+}
+function panelInvite(){
+  var link=shareLink();
+  document.getElementById('panel').innerHTML='<div class="card"><h2>💌 Invite family to add recipes</h2>'+
+   '<p>Send this link to family and coworkers. They can read the cookbook and add recipes with their name — no account, no password. Only you (with the owner PIN) can change the cover or delete recipes.</p>'+
+   '<label for="link">Invite link</label><input id="link" readonly value="'+esc(link)+'">'+
+   '<p><button class="btn" id="copy">Copy link</button>'+
+   (navigator.share?'<button class="btn secondary" id="share">Share…</button>':'')+'</p>'+
+   '<p class="muted">Want a cookbook of your very own instead? Tap “Start my own cookbook” — you get your own book code and PIN, and your own invite link to send.</p></div>';
+  document.getElementById('copy').onclick=function(){
+    var i=document.getElementById('link'); i.select();
+    (navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject())
+      .then(function(){ alert('Link copied — paste it into a text or email.'); })
+      .catch(function(){ document.execCommand('copy'); alert('Link copied.'); });
+  };
+  var sh=document.getElementById('share');
+  if(sh) sh.onclick=function(){ navigator.share({title:state.book.title, text:'Add your recipes to our family cookbook!', url:link}); };
+  document.getElementById('panel').scrollIntoView({behavior:'smooth'});
+}
+function askPin(){
+  if(state.pin) return Promise.resolve(state.pin);
+  var p=prompt('Enter the owner PIN for this cookbook:');
+  if(p){ state.pin=p; sessionStorage.setItem('cookbook-pin',p); }
+  return Promise.resolve(p||'');
+}
+function panelDesign(){
+  askPin().then(function(pin){
+    if(!pin) return;
+    var b=state.book, theme=b.theme, coverPhotoId=b.coverPhotoId||'';
+    document.getElementById('panel').innerHTML='<div class="card"><h2>🎨 Design your cover</h2>'+
+     '<label for="dt">Title</label><input id="dt" value="'+esc(b.title)+'">'+
+     '<label for="ds">Subtitle / dedication</label><input id="ds" value="'+esc(b.subtitle)+'">'+
+     '<label>Cover template</label><div class="theme-pick" id="dthemes"></div>'+
+     '<label for="dphoto">Cover photo (from your phone)</label>'+
+     '<input id="dphoto" type="file" accept="image/*"><p class="muted" id="dstatus"></p>'+
+     '<img id="dpreview" class="photo-preview'+(b.coverPhotoUrl?'':' hidden')+'" src="'+esc(b.coverPhotoUrl||'')+'" alt="">'+
+     '<p><button class="btn" id="dsave">Save cover</button></p></div>';
+    var box=document.getElementById('dthemes');
+    THEMES.forEach(function(th){
+      var btn=document.createElement('button'); btn.className='swatch'+(th.id===theme?' on':'');
+      btn.style.background=th.css; btn.textContent=th.name;
+      btn.onclick=function(){ theme=th.id; applyTheme(theme);
+        box.querySelectorAll('.swatch').forEach(function(x){x.classList.remove('on');}); btn.classList.add('on'); };
+      box.appendChild(btn);
+    });
+    document.getElementById('dsave').onclick=function(){
+      var btn=this; btn.disabled=true;
+      pickPhoto(document.getElementById('dphoto'),document.getElementById('dpreview'),document.getElementById('dstatus'))
+      .then(function(pid){ if(pid) coverPhotoId=pid;
+        return api({action:'updateCover',bookCode:bookCode,pin:pin,
+          title:document.getElementById('dt').value,subtitle:document.getElementById('ds').value,
+          theme:theme,coverPhotoId:coverPhotoId});
+      }).then(function(){ loadBook('Cover saved ✓'); })
+        .catch(function(e){ btn.disabled=false; state.pin=''; sessionStorage.removeItem('cookbook-pin'); alert(e.message); });
+    };
+    document.getElementById('panel').scrollIntoView({behavior:'smooth'});
+  });
+}
+function lines(t){ return String(t||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean); }
+function screenRecipe(r){
+  var ing=lines(r.ingredients), steps=lines(r.steps);
+  app.innerHTML='<div class="topbar no-print"><button class="btn secondary small" id="back">← All recipes</button>'+
+   '<span><button class="btn secondary small" id="print">🖨 Print</button>'+
+   '<button class="btn secondary small" id="edit">✏️ Edit (owner)</button>'+
+   '<button class="btn secondary small" id="del">🗑 Delete (owner)</button></span></div>'+
+   '<div class="card detail layout-'+esc(r.layout||'classic')+'">'+
+   (r.photoUrl?'<img class="hero" src="'+esc(r.photoUrl)+'" alt="Photo of '+esc(r.title)+'">':'')+
+   '<h1>'+esc(r.title)+'</h1><p class="muted">'+esc(r.category)+' · by '+esc(r.contributor)+
+   (r.time?' · ⏱ '+esc(r.time):'')+(r.servings?' · 🍽 Serves '+esc(r.servings):'')+'</p>'+
+   (r.story?'<div class="story">'+esc(r.story)+'</div>':'')+
+   '<h2>Ingredients</h2><ul class="ing">'+ing.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
+   '<h2>Steps</h2><ol class="steps">'+steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol></div>';
+  document.getElementById('back').onclick=function(){ screenBook(); };
+  document.getElementById('print').onclick=function(){ window.print(); };
+  document.getElementById('edit').onclick=function(){ askPin().then(function(pin){ if(pin) screenRecipeForm(r,pin); }); };
+  document.getElementById('del').onclick=function(){
+    askPin().then(function(pin){
+      if(!pin || !confirm('Delete “'+r.title+'”? This cannot be undone.')) return;
+      api({action:'deleteRecipe',bookCode:bookCode,pin:pin,recipeId:r.recipeId})
+        .then(function(){ loadBook('Recipe deleted.'); })
+        .catch(function(e){ state.pin=''; sessionStorage.removeItem('cookbook-pin'); alert(e.message); });
+    });
+  };
+  window.scrollTo(0,0);
+}
+function screenRecipeForm(r,pin){
+  var editing=!!r; r=r||{title:'',contributor:localStorage.getItem('cookbook-name')||'',category:'Mains',
+    ingredients:'',steps:'',time:'',servings:'',story:'',photoId:'',photoUrl:'',layout:'classic'};
+  app.innerHTML='<div class="topbar"><button class="btn secondary small" id="back">← Back</button></div>'+
+   '<div class="card"><h1>'+(editing?'Edit recipe':'Add a recipe')+'</h1>'+
+   '<label for="f-title">Recipe title</label><input id="f-title" value="'+esc(r.title)+'" placeholder="Grandma’s Sunday Pot Roast">'+
+   '<label for="f-by">Your name</label><input id="f-by" value="'+esc(r.contributor)+'" placeholder="Aunt Mary">'+
+   '<label for="f-cat">Category</label><select id="f-cat">'+
+     CATEGORIES.map(function(c){return '<option'+(c===r.category?' selected':'')+'>'+c+'</option>';}).join('')+'</select>'+
+   '<label for="f-photo">Food photo (tap to take or choose — phone friendly 📱)</label>'+
+   '<input id="f-photo" type="file" accept="image/*"><p class="muted" id="f-status"></p>'+
+   '<img id="f-preview" class="photo-preview'+(r.photoUrl?'':' hidden')+'" src="'+esc(r.photoUrl||'')+'" alt="">'+
+   '<label for="f-time">Time</label><input id="f-time" value="'+esc(r.time)+'" placeholder="45 minutes">'+
+   '<label for="f-serv">Servings</label><input id="f-serv" value="'+esc(r.servings)+'" placeholder="6">'+
+   '<label for="f-ing">Ingredients (one per line)</label><textarea id="f-ing" placeholder="2 cups flour&#10;1 tsp salt">'+esc(r.ingredients)+'</textarea>'+
+   '<label for="f-steps">Steps (one step per line)</label><textarea id="f-steps" placeholder="Preheat oven to 350°.&#10;Mix dry ingredients…">'+esc(r.steps)+'</textarea>'+
+   '<label for="f-story">The story behind it (optional)</label><textarea id="f-story" placeholder="Dad made this every Christmas Eve…">'+esc(r.story)+'</textarea>'+
+   '<label for="f-layout">Recipe layout template</label><select id="f-layout">'+
+     LAYOUTS.map(function(l){return '<option value="'+l.id+'"'+(l.id===r.layout?' selected':'')+'>'+l.name+'</option>';}).join('')+'</select>'+
+   '<p><button class="btn" id="save">'+(editing?'Save changes':'Add to cookbook')+'</button></p></div>';
+  document.getElementById('back').onclick=function(){ editing?screenRecipe(r):screenBook(); };
+  document.getElementById('save').onclick=function(){
+    var btn=this; btn.disabled=true; btn.textContent='Saving…';
+    var by=document.getElementById('f-by').value.trim();
+    localStorage.setItem('cookbook-name',by);
+    pickPhoto(document.getElementById('f-photo'),document.getElementById('f-preview'),document.getElementById('f-status'))
+    .then(function(pid){
+      var payload={bookCode:bookCode,title:document.getElementById('f-title').value,contributor:by,
+        category:document.getElementById('f-cat').value,ingredients:document.getElementById('f-ing').value,
+        steps:document.getElementById('f-steps').value,time:document.getElementById('f-time').value,
+        servings:document.getElementById('f-serv').value,story:document.getElementById('f-story').value,
+        layout:document.getElementById('f-layout').value,photoId:pid||r.photoId||''};
+      if(editing){ payload.action='updateRecipe'; payload.pin=pin; payload.recipeId=r.recipeId; }
+      else payload.action='addRecipe';
+      return api(payload);
+    }).then(function(){ loadBook(editing?'Recipe saved ✓':'Recipe added — thank you, '+by+'! 🎉'); })
+      .catch(function(e){ btn.disabled=false; btn.textContent=editing?'Save changes':'Add to cookbook'; alert(e.message); });
+  };
+  window.scrollTo(0,0);
+}
+function boot(){
+  if(!GAS) return screenConnect();
+  if(bookCode) loadBook(); else screenStart();
+}
+boot();
+</script>
+</body>
+</html>
